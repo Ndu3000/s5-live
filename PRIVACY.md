@@ -1,12 +1,14 @@
 # Privacy notice
 
-**S5 Bus Tracker** · last updated **26 October 2026** · applies to https://ndu3000.github.io/s5-live/
+**S5 Bus Tracker** · last updated **27 November 2026** · applies to https://ndu3000.github.io/s5-live/
 
 This notice explains, in plain language, what the app does with information about you, as required by South
 Africa's Protection of Personal Information Act, 2013 (POPIA). The short version:
 
 - You can use every feature without an account, and without telling us anything about yourself.
 - Your saved places, settings and alerts stay **on your phone**.
+- The app counts how many people use it and which screens they use, **without cookies or any code kept on your
+  phone**, and without knowing who anyone is. You can turn this off.
 - Only if you choose to **help plan new routes** does anything about your commute leave your phone. Even then,
   it is the rough area (about 500 m) where your commute starts and ends, never names or addresses. You can stop,
   and delete it, at any time.
@@ -40,6 +42,7 @@ Stored only in your browser's storage on your phone, and never sent to us:
 
 | When | What is sent | To whom | Kept by this project? |
 |---|---|---|---|
+| While the app is open, unless you turn it off (section 3B) | Which screens and features were used, once per visit each | The app's server | Daily counts only, kept 13 months. See section 3B. |
 | Always, while the app is open | Requests for live bus positions, live traffic and service reliability. **No personal information.** | The app's server (Supabase, see section 6), which fetches Gautrain's and TomTom's data | No. Like any website, the hosting services see your device's IP address in short-lived technical logs. |
 | You add a saved place | The place's coordinates, **once**, to work out driving times to and from the S5 | The app's server, which asks TomTom | No. The coordinates travel in the body of the request, so they don't appear in server logs, and nothing is stored. TomTom handles the request under its own privacy policy. |
 | You search for an address | The text you type | OpenStreetMap Foundation's Nominatim search | No |
@@ -49,7 +52,26 @@ Stored only in your browser's storage on your phone, and never sent to us:
 | You tap "Open Uber" | The pickup and drop-off points, inside the Uber app | Uber | No. Uber's privacy policy applies. |
 | **Only if you agree to help plan new routes** | See section 4 | The app's server | Yes, see section 4 |
 
-The app has no accounts, no advertising, no analytics trackers and no cookies.
+The app has no accounts, no advertising, no cookies and no third-party trackers.
+
+## 3B. Counting visits
+
+**Purpose.** To know whether the app is used, by how many people, and which screens and features help, so the
+project can decide what to improve. It is the same method that privacy-focused open-source tools such as Plausible and
+Umami use.
+
+**How.** When the app opens, and the first time in a visit you open Route, Timetable or Plan, start "I'm on a bus",
+confirm a bus or set an alert, the app tells its server which of these happened. The server turns your IP address
+and browser name into a code, using a random value that changes every day, and counts the event under that code. Your
+IP address is not stored. The day's random value is deleted the next night, after which a code can't be traced back
+to anyone or linked to another day. What is kept: the day, the code, the event, how many times, and whether the
+device is an iPhone, Android phone or computer and which browser it uses.
+
+**Not used for:** advertising, profiles, or working out who anyone is. Nothing is stored on your phone for this, so
+there is no cookie and no device ID. Results are only ever published as daily totals.
+
+**Your choice.** Settings → **Count my visits** turns it off, and it is off whenever your browser sends "Do Not
+Track" or "Global Privacy Control". Counts are kept 13 months.
 
 ## 4. Helping plan new routes (optional, only with your consent)
 
@@ -123,7 +145,7 @@ South Africa, in countries with data-protection laws that give protection compar
 
 | Provider | What for | Where |
 |---|---|---|
-| Supabase | The app's server and database, including shared route-planning entries | Frankfurt, Germany (EU) |
+| Supabase | The app's server and database, including shared route-planning entries and visit counts | Frankfurt, Germany (EU) |
 | GitHub Pages | Hosting the app's web page | United States |
 | TomTom | Traffic and ride times | Netherlands (EU) |
 | OpenStreetMap Foundation | Map tiles and address search | United Kingdom / EU |

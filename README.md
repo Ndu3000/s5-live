@@ -4,7 +4,7 @@ Never miss the Gautrain S5 bus between Sandton Station and Montecasino. Open it 
 **https://ndu3000.github.io/s5-live/**.
 
 An independent, open-source citizen project: not affiliated with or endorsed by the Gautrain Management Agency
-or its operator SSM. No accounts, ads or trackers. See the [privacy notice](PRIVACY.md) (POPIA).
+or its operator SSM. No accounts, ads, cookies or third-party trackers; visits are counted first-party without identifiers (ADR 16). See the [privacy notice](PRIVACY.md) (POPIA).
 
 - **Live**: the next bus you can catch, when to leave, and where your bus really is (live GPS).
 - **Route**: a live map of the S5 with every bus on it, plus the stop-by-stop list with times.
@@ -277,3 +277,15 @@ the app's full current logic (2.5 min at 10–20 min ahead on the first three da
 `s5-traffic` Edge Function as the app does, so the key stays a secret there and its cache is shared: at most ~410 TomTom
 requests a weekday. The backtest then scores "live", the app's live-traffic adjustment, from the snapshot the app would
 have had.
+
+**ADR 16: Usage is counted first-party, without cookies or identifiers.**
+To know whether anyone besides the maintainer uses the app, and which screens and features help, the page calls
+`s5_hit` once per visit for each of: opening it, Route, Timetable, Plan, starting "I'm on a bus", confirming a bus,
+setting an alert (`supabase/usage.sql`). The server turns the IP address and browser into a code with a random value
+that changes daily, the method of the open-source Plausible and Umami. The address is never stored, and the day's
+value is deleted the next night, so codes can't be traced back or linked across days. The maintainer marks their own
+devices once with `#me=1`, and `s5_usage_report()` counts their devices apart from everyone else's. *Why not
+PostHog or similar:* it needs an account, sends visitors' data to a third party, and its cookie or device ID would need
+consent under POPIA; daily counts answer the question with far less. *Choice:* off with "Count my visits" in Settings,
+and off when the browser sends Do Not Track or Global Privacy Control. *Cost:* no visitor can be followed across days,
+so returning users can't be counted.

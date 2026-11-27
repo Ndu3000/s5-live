@@ -453,6 +453,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
     <div class="set-row"><div class="switch"><div><label for="shareOn">Help plan new routes</label><div class="hint">Optional. Share the rough area (about 500 m) where your commute starts and ends, never names or addresses, to show where new routes, stops or more buses are needed. You'll see exactly what is shared before you agree.</div></div><input type="checkbox" id="shareOn"></div>
       <div id="shareStatus"></div></div>
     <div class="set-row switch"><div><label for="ridesOn">Share my confirmed rides</label><div class="hint">Optional. When a ride you confirmed with “I'm on a bus” ends: only the bus, its departure, and the stops and times where it was confirmed and ended, to make arrival times more accurate. Never your location; not linked to you, so rides already shared can't be traced back or deleted.</div></div><input type="checkbox" id="ridesOn"></div>
+    <div class="set-row switch"><div><label for="countOn">Count my visits</label><div class="hint">Helps show whether the app is useful: which screens and features were used today, counted without cookies or any code kept on your phone, and never who you are. Off when your browser asks sites not to track you.</div></div><input type="checkbox" id="countOn"></div>
     <div class="set-row switch"><div><label for="liveOn">Live bus GPS</label><div class="hint" id="liveNote">Shows real bus positions and warns you if your bus is early or late.</div></div><input type="checkbox" id="liveOn" checked></div>
     <div class="set-row switch"><div><label for="smartDir">Smart direction</label><div class="hint">Opens on “To Sandton” before noon and “To Montecasino” after noon.</div></div><input type="checkbox" id="smartDir" checked></div>
     <button class="btn" data-action="test-alarm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Test the alert</span></button>
@@ -521,7 +522,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
 <div class="overlay" id="privacySheet" aria-hidden="true">
   <div class="sheet consent" role="dialog" aria-modal="true" aria-labelledby="pvTitle">
     <div class="sheet-head"><h2 id="pvTitle">Privacy and your data</h2><button class="icon-btn" data-action="close" aria-label="Close the privacy notice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
-    <p class="lead">No accounts, no ads, no trackers. What you save stays on your phone unless you choose to help plan new routes.</p>
+    <p class="lead">No accounts, no ads, no cookies and no third-party trackers. The app counts visits itself, without knowing who you are. What you save stays on your phone unless you choose to share it.</p>
     <h3>Who runs this</h3>
     <ul><li>An independent, open-source citizen project run by a volunteer (GitHub: Ndu3000), the responsible party under POPIA. Not affiliated with Gautrain.</li></ul>
     <h3>Stays on your phone</h3>
@@ -529,6 +530,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
     <h3>Leaves your phone</h3>
     <ul>
       <li><b>Live buses and traffic:</b> requests to the app's server, with no personal information. Like any website, the hosting services see your IP address in short-lived logs.</li>
+      <li><b>Counting visits</b> (unless you turn it off in Settings, or your browser asks sites not to track you): which screens and features were used. Your IP address and browser become a code that changes every day and can't be traced back; the address isn't kept. Daily counts, kept 13 months.</li>
       <li><b>Ride times for a new place:</b> its coordinates, once, to TomTom through the app's server. Not stored.</li>
       <li><b>Address search:</b> what you type, to OpenStreetMap.</li>
       <li><b>I'm on a bus:</b> your location is compared with the buses' GPS on your phone and never sent. Only if you choose <b>Share my confirmed rides</b>: the bus, its departure, and the stops and times where each ride was confirmed and ended. Not linked to you; kept 12 months.</li>
@@ -681,6 +683,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
     commuteTo: typeof saved.commuteTo === 'string' ? saved.commuteTo : '',
     share: saved.share === true,
     rideShare: saved.rideShare && (saved.rideShare.no === true || typeof saved.rideShare.v === 'string') ? saved.rideShare : null,
+    countUse: saved.countUse !== false,
     consent: saved.consent && typeof saved.consent.v === 'string' && Number.isFinite(saved.consent.at) ? saved.consent : null,
     sharedAt: Number(saved.sharedAt) || 0,
     remind: null,
@@ -702,7 +705,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
     if (state.dirId === 'toMontecasino') { state.planMode = 'depart'; state.planTime = '17:00'; }
   })();
   function persist() {
-    store.set('s5.settings', { dirId: state.dirId, board: state.board, alight: state.alight, walk: state.walk, buffer: state.buffer, lead: state.lead, sound: state.sound, vibrate: state.vibrate, smartDir: state.smartDir, live: state.live, commute: state.commute, commuteUsual: state.commuteUsual, commuteFrom: state.commuteFrom, commuteTo: state.commuteTo, share: state.share, consent: state.consent, sharedAt: state.sharedAt, rideShare: state.rideShare });
+    store.set('s5.settings', { dirId: state.dirId, board: state.board, alight: state.alight, walk: state.walk, buffer: state.buffer, lead: state.lead, sound: state.sound, vibrate: state.vibrate, smartDir: state.smartDir, live: state.live, commute: state.commute, commuteUsual: state.commuteUsual, commuteFrom: state.commuteFrom, commuteTo: state.commuteTo, share: state.share, consent: state.consent, sharedAt: state.sharedAt, rideShare: state.rideShare, countUse: state.countUse });
   }
 
   /* ---------- Route geometry ----------
@@ -1266,6 +1269,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
     return { run, mean: run ? sum / run : Infinity };
   }
   function rideStart(auto) {
+    if (!auto) countUse('ride_start');
     ride.no.clear(); ride.cand = null; ride.err = ''; ride.track = []; ride.started = Date.now(); ride.auto = !!auto;
     if (!navigator.geolocation) { ride.mode = 'pick'; ride.err = 'This browser can\'t share your location, so pick your bus below.'; tick(true); return; }
     ride.mode = 'searching';
@@ -1307,6 +1311,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
       p_board_stop: r.board.stop, p_board_at: new Date(r.board.at).toISOString(), p_end_stop: Math.max(endStop, r.board.stop), p_end_at: new Date().toISOString(), p_ended: ended }).catch(() => { /* best effort */ });
   }
   function rideConfirm(id, how) {
+    countUse('ride_confirm');
     const b = live.buses.get(id);
     if (!b || !b.dirId) { toast('That bus has dropped out of live GPS; try again in a moment'); return; }
     ride.on = { busId: id, dirId: b.dirId, trip: b.at === 'monte' ? null : b.trip, at: Date.now(), how, board: { stop: stopAt(b), at: Date.now() } };
@@ -1422,6 +1427,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
   }
   // A ride picked by its departure before live GPS can see the bus: the bus is attached once GPS matches it to the trip.
   function rideConfirmTrip(dirId, i) {
+    countUse('ride_confirm');
     ride.on = { busId: null, dirId, trip: i, at: Date.now(), how: 'picked', board: { stop: 0, at: Date.now() } };
     ride.mode = 'riding'; ride.cand = null; ride.away = 0;
     store.set('s5.ride', ride.on); tick(true);
@@ -1561,6 +1567,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
       toast('Alert set — rings at ' + hhmmMs(t.fireMs) + (state.lead ? ' (' + state.lead + ' min before you need to leave)' : ' (when you need to leave)'));
     }
     state.alerts.push(al);
+    countUse('alert_set');
     maybeAskNotify();
     keepAwake();
     tick(true);
@@ -2400,6 +2407,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
     }).join('') : '<div class="hint">No saved places yet.</div>';
     $('shareOn').checked = sharing();
     $('ridesOn').checked = ridesShared();
+    $('countOn').checked = state.countUse !== false;
     const ends = [['starts', placeById(state.commuteFrom)], ['ends', placeById(state.commuteTo)]].filter(e => e[1])
       .map(([w, p]) => 'your commute ' + w + ' in the ~500 m area around <b>' + gridSnap(p.lat).toFixed(3) + ', ' + gridSnap(p.lon).toFixed(3) + '</b> (' + esc(p.name) + ')');
     const since = state.consent ? new Date(state.consent.at + SAST) : null;
@@ -2458,8 +2466,19 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
     closeOverlay('settingsSheet');
     fireAlarm({ dirId: state.dirId, b: state.board[state.dirId] }, t, now, true);
   }
+  /* Counting use (PRIVACY.md section 3B, supabase/usage.sql): which screens and features are used, once per page load
+     each, with no cookies or identifiers on the phone. Skipped when the browser asks not to be tracked or Settings
+     turns it off. */
+  const counted = new Set();
+  const countingOff = () => state.countUse === false || navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
+  function countUse(event) {
+    if (counted.has(event) || countingOff()) return;
+    counted.add(event);
+    rpcPost('s5_hit', { p_event: event, p_me: store.get('s5.me', false) === true }).catch(() => { /* best effort */ });
+  }
   function setTab(tab) {
     if (TABS.indexOf(tab) < 0) return;
+    if (tab !== 'live') countUse('view_' + tab);
     state.tab = tab;
     TABS.forEach(x => { $('tab-' + x).hidden = x !== tab; $('nav-' + x).setAttribute('aria-selected', String(x === tab)); });
     tick(true);
@@ -2570,6 +2589,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
         } else { state.share = false; persist(); forgetTripEnds(); renderStatic(); }
         break;
       case 'consentAge': $('consentYes').disabled = !t.checked; break;
+      case 'countOn': state.countUse = t.checked; persist(); break;
       case 'ridesOn': state.rideShare = t.checked ? { v: RIDE_CONSENT, at: Date.now() } : { no: true, at: Date.now() }; persist(); tick(true); break;
       case 'planTime': state.planTime = t.value || state.planTime; tick(true); break;
       default: break;
@@ -2614,8 +2634,16 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
     persist();
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
   })();
+  // The owner's own devices: open the app once with #me=1, and their visits are counted as the owner's (s5_usage_report).
+  (function ownerFromLink() {
+    if (!/(^#|&)me=1(&|$)/.test(location.hash)) return;
+    store.set('s5.me', true);
+    toast('This device is now counted as yours');
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+  })();
   renderStatic();
   setTab('live');
+  countUse('open');
   setInterval(tick, 1000);
   pollLive();
   setInterval(pollLive, POLL_MS);
