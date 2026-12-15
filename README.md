@@ -4,7 +4,7 @@ Never miss the Gautrain S5 bus between Sandton Station and Montecasino. Open it 
 **https://ndu3000.github.io/s5-live/**.
 
 An independent, open-source citizen project: not affiliated with or endorsed by the Gautrain Management Agency
-or its operator SSM. No accounts, ads, cookies or third-party trackers; visits are counted first-party without identifiers (ADR 16). See the [privacy notice](PRIVACY.md) (POPIA).
+or its operator SSM. No accounts, ads or cookies; visits are counted without identifiers, first-party and in PostHog's cookieless mode (ADR 16). See the [privacy notice](PRIVACY.md) (POPIA).
 
 - **Live**: the next bus you can catch, when to leave, and where your bus really is (live GPS).
 - **Route**: a live map of the S5 with every bus on it, plus the stop-by-stop list with times.
@@ -289,3 +289,14 @@ PostHog or similar:* it needs an account, sends visitors' data to a third party,
 consent under POPIA; daily counts answer the question with far less. *Choice:* off with "Count my visits" in Settings,
 and off when the browser sends Do Not Track or Global Privacy Control. *Cost:* no visitor can be followed across days,
 so returning users can't be counted.
+
+**ADR 17: PostHog alongside the first-party count, cookieless and narrow.**
+The same events also go to PostHog's EU cloud, for its dashboards, trends and funnels over time. It is set up to add
+as little as possible: `cookieless_mode: 'always'` (PostHog's servers make the daily code; nothing on the phone), no
+person profiles, autocapture, session recording, heatmaps, surveys or feature flags, no scripts from PostHog's CDN
+(`posthog-js` 1.455.4 slim, pinned on jsDelivr, loaded only when counting is on), and page addresses cut before `#`
+or `?`, since a personal setup link carries saved places there. Do Not Track, Global Privacy Control and Settings →
+Count my visits stop both counts, and PostHog isn't loaded at all. Each event carries `owner`, true on devices marked
+with `#me=1`. *Needs, in the PostHog project:* cookieless mode switched on (otherwise PostHog drops the events),
+"Discard client IP data" on, and PostHog's data processing agreement accepted. *Cost:* a second processor named in the
+privacy notice, and ~56 KB of script after the page has drawn.
