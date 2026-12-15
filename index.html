@@ -522,7 +522,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
 <div class="overlay" id="privacySheet" aria-hidden="true">
   <div class="sheet consent" role="dialog" aria-modal="true" aria-labelledby="pvTitle">
     <div class="sheet-head"><h2 id="pvTitle">Privacy and your data</h2><button class="icon-btn" data-action="close" aria-label="Close the privacy notice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
-    <p class="lead">No accounts, no ads, no cookies and no third-party trackers. The app counts visits itself, without knowing who you are. What you save stays on your phone unless you choose to share it.</p>
+    <p class="lead">No accounts, no ads and no cookies. Visits are counted without knowing who you are, by the app and by PostHog in its cookieless mode. What you save stays on your phone unless you choose to share it.</p>
     <h3>Who runs this</h3>
     <ul><li>An independent, open-source citizen project run by a volunteer (GitHub: Ndu3000), the responsible party under POPIA. Not affiliated with Gautrain.</li></ul>
     <h3>Stays on your phone</h3>
@@ -530,7 +530,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
     <h3>Leaves your phone</h3>
     <ul>
       <li><b>Live buses and traffic:</b> requests to the app's server, with no personal information. Like any website, the hosting services see your IP address in short-lived logs.</li>
-      <li><b>Counting visits</b> (unless you turn it off in Settings, or your browser asks sites not to track you): which screens and features were used. Your IP address and browser become a code that changes every day and can't be traced back; the address isn't kept. Daily counts, kept 13 months.</li>
+      <li><b>Counting visits</b> (unless you turn it off in Settings, or your browser asks sites not to track you): which screens and features were used, by the app's server and by PostHog, an analytics service, in the EU. Neither uses cookies or stores anything on your phone. Your IP address and browser become a code that changes every day and can't be traced back; the app's server doesn't keep the address, and PostHog uses it only to make that code. Kept 13 months by the app, and by PostHog for its retention period.</li>
       <li><b>Ride times for a new place:</b> its coordinates, once, to TomTom through the app's server. Not stored.</li>
       <li><b>Address search:</b> what you type, to OpenStreetMap.</li>
       <li><b>I'm on a bus:</b> your location is compared with the buses' GPS on your phone and never sent. Only if you choose <b>Share my confirmed rides</b>: the bus, its departure, and the stops and times where each ride was confirmed and ended. Not linked to you; kept 12 months.</li>
@@ -2474,7 +2474,41 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
   function countUse(event) {
     if (counted.has(event) || countingOff()) return;
     counted.add(event);
-    rpcPost('s5_hit', { p_event: event, p_me: store.get('s5.me', false) === true }).catch(() => { /* best effort */ });
+    const me = store.get('s5.me', false) === true;
+    rpcPost('s5_hit', { p_event: event, p_me: me }).catch(() => { /* best effort */ });
+    posthogSend(event, me);
+  }
+  /* PostHog product analytics (PRIVACY.md section 3B): the same events, also sent to PostHog's EU cloud, only when a
+     project key is set and counting is on. Cookieless (PostHog's servers turn the IP address and browser into a daily
+     code, as s5_hit does; the project must have cookieless mode switched on), no person profiles, no autocapture,
+     recordings, heatmaps or surveys, nothing loaded from PostHog's own CDN, and page addresses sent without their
+     #... or ?... part, which can hold a personal setup link. The library is pinned on jsDelivr. */
+  const POSTHOG = { key: 'phc_kHuQZJUvuYCtfMB3F4S3VZg4a2AttX3AcbZDMAZQ8hpQ', host: 'https://eu.i.posthog.com', lib: 'https://cdn.jsdelivr.net/npm/posthog-js@1.455.4/dist/module.slim.no-external.js' };
+  let posthog = null, posthogQueue = null;
+  function posthogSend(event, me) {
+    if (!POSTHOG.key) return;
+    const name = event === 'open' ? '$pageview' : event, props = { owner: me };
+    if (posthog) { posthog.capture(name, props); return; }
+    if (posthogQueue) { posthogQueue.push([name, props]); return; }
+    posthogQueue = [[name, props]];
+    import(POSTHOG.lib).then((m) => {
+      const ph = m.default || m.posthog;
+      ph.init(POSTHOG.key, {
+        api_host: POSTHOG.host, cookieless_mode: 'always', person_profiles: 'never', respect_dnt: true,
+        autocapture: false, capture_pageview: false, capture_pageleave: false, capture_heatmaps: false, capture_dead_clicks: false,
+        capture_exceptions: false, capture_performance: false, disable_session_recording: true, disable_surveys: true,
+        advanced_disable_flags: true, disable_external_dependency_loading: true,
+        before_send: (e) => {
+          if (e && e.properties) Object.keys(e.properties).forEach((k) => {
+            const v = e.properties[k];
+            if (typeof v === 'string' && /url|referrer|pathname/i.test(k)) e.properties[k] = v.replace(/[?#].*$/, '');
+          });
+          return e;
+        },
+      });
+      posthog = ph;
+      posthogQueue.splice(0).forEach(([n, pr]) => ph.capture(n, pr));
+    }).catch(() => { POSTHOG.key = ''; /* PostHog unreachable or blocked: the first-party count still works */ });
   }
   function setTab(tab) {
     if (TABS.indexOf(tab) < 0) return;
