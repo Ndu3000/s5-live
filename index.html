@@ -2483,7 +2483,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none}
      code, as s5_hit does; the project must have cookieless mode switched on), no person profiles, no autocapture,
      recordings, heatmaps or surveys, nothing loaded from PostHog's own CDN, and page addresses sent without their
      #... or ?... part, which can hold a personal setup link. The library is pinned on jsDelivr. */
-  const POSTHOG = { key: '', host: 'https://eu.i.posthog.com', lib: 'https://cdn.jsdelivr.net/npm/posthog-js@1.455.4/dist/module.slim.no-external.js' };
+  const POSTHOG = { key: 'phc_kHuQZJUvuYCtfMB3F4S3VZg4a2AttX3AcbZDMAZQ8hpQ', host: 'https://eu.i.posthog.com', lib: 'https://cdn.jsdelivr.net/npm/posthog-js@1.455.4/dist/module.slim.no-external.js' };
   let posthog = null, posthogQueue = null;
   function posthogSend(event, me) {
     if (!POSTHOG.key) return;
