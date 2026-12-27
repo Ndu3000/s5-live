@@ -7,7 +7,7 @@ the GPS log shows in service at each time of day. See README.md for what it assu
     python retime.py                    # compare the four scenarios (1 to 4 minutes)
     python retime.py --buses -1 --plan  # one bus short, and print its departures
 """
-import argparse, json, math, pathlib
+import argparse, datetime, json, math, pathlib
 from ortools.sat.python import cp_model
 
 STEP = 2                             # minutes between possible departure times
@@ -17,6 +17,8 @@ MIN_GAP, MAX_GAP = 6, 60             # minutes between buses in one direction
 PEAKS = {'am': (360, 540), 'pm': (900, 1140)}
 DIRS = {'toSandton': 'toMontecasino', 'toMontecasino': 'toSandton'}  # a trip, and the trip its bus can run next
 MIDDAY = range(660, 811, 30)         # the GPS log has a hole around 12:00; assume the late-morning level instead
+
+COLUMNS = ['plan', 'sandton_am', 'sandton_pm', 'monte_am', 'monte_pm', 'departures', 'gap_pct']  # in the --json file
 
 DATA = json.loads((pathlib.Path(__file__).parent / 'inputs.json').read_text())
 
@@ -30,7 +32,8 @@ def fleet_at(t, extra):
 def busy_minutes(dir_, t, slow):
     """How long a trip keeps its bus: driving time for that hour plus the turnaround."""
     run = DATA['run'][dir_]
-    hour = str(t // 60) if t // 60 not in (11, 12) else '10' if t < 720 else '13'  # 11:00 has outliers, 12:00 no data
+    hour = t // 60 if t // 60 not in (11, 12) else 10 if t < 720 else 13  # 11:00 has outliers, 12:00 no data
+    hour = min(run, key=lambda h: abs(int(h) - hour))                      # the nearest hour with enough trips
     return math.ceil((run[hour][1 if slow else 0] + TURNAROUND) / STEP) * STEP
 
 
@@ -116,23 +119,30 @@ def main():
     p.add_argument('--slow-day', action='store_true', help='plan for a slow day: 4 trips in 5 are at least this fast')
     p.add_argument('--seconds', type=int, default=60, help='time limit for each scenario')
     p.add_argument('--plan', action='store_true', help='print the departure times')
+    p.add_argument('--json', help='also save the results to this file; stops if a plan is not reliable')
     a = p.parse_args()
     if a.buses is None and not a.slow_day:
-        runs = [('Same buses', 0, False), ('Same, slow day', 0, True), ('One bus fewer', -1, False), ('One bus more', 1, False)]
+        runs = [('Same buses', 0, False), ('Same buses, slow day', 0, True), ('One bus fewer', -1, False), ('One bus more', 1, False)]
     else:
         runs = [(f'{a.buses or 0:+d} buses' + (', slow day' if a.slow_day else ''), a.buses or 0, a.slow_day)]
 
     cols = [(d, k) for d in DIRS for k in PEAKS]
     print(f'Average wait in minutes (departures), {DATA["period"]}. "gap" is how far the plan could be from the best one.\n')
-    print(f'{"":16}' + ''.join(f'{d + " " + k:>20}' for d, k in cols) + f'{"both peaks":>12}{"gap":>7}')
+    print(f'{"":21}' + ''.join(f'{d + " " + k:>20}' for d, k in cols) + f'{"both peaks":>12}{"gap":>7}')
     today = [DATA['today'][f'{d} {k}'] for d, k in cols]
-    print(f'{"Today":16}' + ''.join(f'{f"{w:.1f} ({n:.1f})":>20}' for w, n in today) + f'{sum(n for _, n in today):>12.1f}')
+    print(f'{"Today":21}' + ''.join(f'{f"{w:.1f} ({n:.1f})":>20}' for w, n in today) + f'{sum(n for _, n in today):>12.1f}')
+    rows = [dict(zip(COLUMNS, ['Actual', *(w for w, _ in today), round(sum(n for _, n in today)), None]))]
     for name, extra, slow in runs:
         plan, gap = solve(extra, slow, a.seconds)
         got = [peak(plan[d], *PEAKS[k]) for d, k in cols]
-        print(f'{name:16}' + ''.join(f'{f"{w:.1f} ({n})":>20}' for w, n in got) + f'{sum(n for _, n in got):>12}{gap:>7.1%}' + ('  not reliable: raise --seconds' if gap > 0.05 else ''), flush=True)
+        print(f'{name:21}' + ''.join(f'{f"{w:.1f} ({n})":>20}' for w, n in got) + f'{sum(n for _, n in got):>12}{gap:>7.1%}' + ('  not reliable: raise --seconds' if gap > 0.05 else ''), flush=True)
+        rows.append(dict(zip(COLUMNS, [name, *(round(w, 1) for w, _ in got), sum(n for _, n in got), round(100 * gap, 1)])))
+        if a.json and gap > 0.05: raise SystemExit(f'{name}: could be {gap:.0%} from the best plan, so nothing was saved; raise --seconds')
         if a.plan:
             for d in DIRS: print(f'  {d}: ' + ' '.join(map(clock, plan[d])))
+    if a.json:
+        out = {'ran': datetime.date.today().isoformat(), 'period': DATA['period'], 'days': DATA['days'], 'rows': rows}
+        pathlib.Path(a.json).write_text(json.dumps(out, indent=1) + '\n')
 
 
 if __name__ == '__main__':
