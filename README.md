@@ -62,6 +62,9 @@ How live GPS works:
 - The route line and stop positions come from OpenStreetMap route relation 3281475, and the map tiles are
   OpenStreetMap's (© OpenStreetMap contributors, ODbL).
 
+Also here: [planning/](planning/README.md), a prototype that re-times the S5 around the buses actually on the road, with
+Google OR-Tools. The app doesn't use it.
+
 ## Architecture
 
 ```mermaid
