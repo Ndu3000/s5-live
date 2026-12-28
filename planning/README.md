@@ -12,7 +12,7 @@ python retime.py                    # compare four scenarios (1 to 4 minutes)
 python retime.py --buses -1 --plan  # one bus short, and print its departures
 ```
 
-## Result
+## First result
 
 Average minutes waited at a terminal by someone who turns up at random, and departures in the peak (06:00-09:00 and
 15:00-19:00). Weekdays, 26 October to 9 December 2026. Runs vary by a few tenths; each plan is within 2% of the best possible.
@@ -42,5 +42,8 @@ With the same buses and as many trips as now, the gain comes from even spacing.
 
 ## Files
 
-- `inputs.json`: fleet, trip times and today's waits. Aggregates only: no bus numbers, people or places.
-- `inputs.sql`: the query that produces them from the departure log (`../supabase/departure-log.sql`), for the project owner.
+- `inputs.json`: fleet, trip times and today's waits over the last six weeks. Aggregates only: no bus numbers, people or places.
+- `results.json`: the latest results, one row per plan.
+- `../supabase/retime-inputs.sql`: the database function that works the inputs out from the departure log.
+- `../.github/workflows/retime.yml`: refreshes both files every Saturday. If a plan could be more than 5% from the best
+  one, the run fails and the last results stay.

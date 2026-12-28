@@ -1,0 +1,42 @@
+# Every Saturday: re-times the S5 around the buses seen in the last six weeks (planning/retime.py) and saves the inputs
+# and results, which the owner's dashboard reads. If a plan isn't reliable the run fails and the last results stay.
+name: Re-time the S5
+on:
+  schedule:
+    - cron: "23 4 * * 6"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [planning/retime.py, planning/requirements.txt, .github/workflows/retime.yml]
+permissions:
+  contents: write
+concurrency: retime
+jobs:
+  retime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r planning/requirements.txt
+      - name: Get the inputs
+        env:
+          # Public anon key, the same one the web page uses; it can only call the public functions.
+          ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdrenV1d29obGRxYnNuem1oZG14Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2OTA0MzcsImV4cCI6MjEwODI2NjQzN30.L5Ze3IO4dp6psKOC_KBCA7ScT5hj7J0ej9rLLsnOc8k
+        run: |
+          curl --fail --silent --show-error --max-time 30 --retry 3 -X POST \
+            "https://gkzuuwohldqbsnzmhdmx.supabase.co/rest/v1/rpc/s5_retime_inputs" \
+            -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY" -H "Content-Type: application/json" -d '{}' -o inputs.raw
+          python -c "import json; d = json.load(open('inputs.raw')); assert d['days'] >= 10, 'too few days logged'; open('planning/inputs.json', 'w').write(json.dumps(d, indent=1, sort_keys=True) + '\n')"
+          rm inputs.raw
+      - run: python planning/retime.py --seconds 150 --json planning/results.json
+      - name: Save the results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add planning/inputs.json planning/results.json
+          git commit -m "Re-timing results, $(date -u +%F)"
+          git pull -q --rebase
+          git push
