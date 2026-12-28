@@ -1,0 +1,52 @@
+{
+ "ran": "2026-12-28",
+ "period": "weekdays, 16 November to 24 December 2026",
+ "days": 28,
+ "rows": [
+  {
+   "plan": "Actual",
+   "sandton_am": 10,
+   "sandton_pm": 13.8,
+   "monte_am": 11.3,
+   "monte_pm": 13.8,
+   "departures": 45,
+   "gap_pct": null
+  },
+  {
+   "plan": "Same buses",
+   "sandton_am": 7.8,
+   "sandton_pm": 10.6,
+   "monte_am": 7.4,
+   "monte_pm": 9.3,
+   "departures": 46,
+   "gap_pct": 2.0
+  },
+  {
+   "plan": "Same buses, slow day",
+   "sandton_am": 8.8,
+   "sandton_pm": 11.6,
+   "monte_am": 9.7,
+   "monte_pm": 10.3,
+   "departures": 40,
+   "gap_pct": 1.6
+  },
+  {
+   "plan": "One bus fewer",
+   "sandton_am": 9.2,
+   "sandton_pm": 12.8,
+   "monte_am": 9.9,
+   "monte_pm": 14.1,
+   "departures": 37,
+   "gap_pct": 1.9
+  },
+  {
+   "plan": "One bus more",
+   "sandton_am": 6.6,
+   "sandton_pm": 8.1,
+   "monte_am": 6.0,
+   "monte_pm": 7.8,
+   "departures": 57,
+   "gap_pct": 1.2
+  }
+ ]
+}
